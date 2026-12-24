@@ -57,6 +57,12 @@ void ar_native_depth_model_tuning(float scale, int fps) {}
 int ar_native_depth_supported() { return 0; }
 int ar_native_semantics_supported() { return 0; }
 int ar_native_supported() { return 0; }
+int ar_native_camera(*double info) { return 0; }
+int ar_native_torch(int on) { return 0; }
+int ar_native_max_exposure(double seconds) { return 0; }
+int ar_native_failure(*char message, int capacity) { return 0; }
+int ar_native_still(string path) { return 0; }
+int ar_native_still_poll(*double info) { return 0; }
 double ar_native_cloud_host(double anchor, int ttl_days) { return 0.0; }
 double ar_native_cloud_resolve(string cloud_id) { return 0.0; }
 double ar_native_earth_anchor(double lat, double lng, double alt, *float quaternion) { return 0.0; }
