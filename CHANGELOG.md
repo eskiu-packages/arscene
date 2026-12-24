@@ -4,7 +4,13 @@ All notable changes to this package are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [0.1.5] - 2026-11-26
+## [0.1.6] - 2026-12-24
+
+### Changed
+
+- Depends on scene 0.3.1 and ar 0.2.5.
+
+## [0.1.5]
 
 ### Changed
 
