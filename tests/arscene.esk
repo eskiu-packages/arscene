@@ -201,6 +201,17 @@ Result<int, string> run() {
     hit_pose = translation(0.2, 0.5, -2.0);
     placer.frame(&scene, &f, 16.0, 16.0)?;
     check("the plane is drawn", placer._planes.size == 1 && scene.node(placer._planes.data[0].node).visible);
+    int plane_mesh = placer._planes.data[0].mesh;
+    uint64 plane_buffer = (uint64)scene.meshes.data[plane_mesh].vertices.handle;
+    placer.frame(&scene, &f, 16.0, 16.0)?;
+    check("the same outline is not made again", (uint64)scene.meshes.data[plane_mesh].vertices.handle == plane_buffer);
+    int had = f.plane_count;
+    f.plane_count = 0;
+    placer.frame(&scene, &f, 16.0, 16.0)?;
+    check("a plane gone frees its mesh", placer._planes.data[0].free && scene.meshes.data[plane_mesh].index_count == 0);
+    f.plane_count = had;
+    placer.frame(&scene, &f, 16.0, 16.0)?;
+    check("and its node serves the next one", placer._planes.size == 1 && scene.node(placer._planes.data[0].node).visible);
     check("the ring where the middle of the view meets it", placer.center_hit && scene.node(placer._reticle).visible &&
         placer.center_kind == ArPlaneFloor);
     check("a tap places", placer.tap(&scene, &f, 4.0, 12.0, 16.0, 16.0) && placer.placed && placer.plane == 100);
@@ -273,7 +284,19 @@ Result<int, string> run() {
     check("unchanged, not rebuilt", world._nodes.data[0].mesh == mesh_before && world.count() == 1);
     f.mesh_count = 0;
     world.frame(&scene, &f)?;
-    check("a piece gone is hidden", !scene.node(piece).visible);
+    check("a piece gone is hidden and its mesh freed", !scene.node(piece).visible && world.count() == 0 &&
+        scene.meshes.data[mesh_before].index_count == 0);
+    int nodes_before = scene.nodes.size;
+    int meshes_before = scene.meshes.size;
+    for (i in 0..50) {
+        pieces[0].id = 43 + i;
+        f.mesh_count = 1;
+        world.frame(&scene, &f)?;
+        check("a new piece", world.count() == 1 && scene.node(piece).visible);
+        f.mesh_count = 0;
+        world.frame(&scene, &f)?;
+    }
+    check("pieces that come and go take no more nodes or meshes", scene.nodes.size == nodes_before && scene.meshes.size == meshes_before);
     int space = scene.add_node(0, "session");
     ArWorldMesh under = ar_world_mesh(&scene);
     defer under.free();
@@ -302,9 +325,20 @@ Result<int, string> run() {
     pw.update(&scene, 0.0);
     for (i in 1..181) pw.update(&scene, (double)i / 60.0);
     check("a ball lands on the world's mesh", near(scene.node(falling).position.y, 0.1, 0.02));
+    // the ball sleeps on it; the piece mapped again half a meter lower, 20 times, is one body
+    for (i in 181..600) pw.update(&scene, (double)i / 60.0);
+    for (i in 0..12) fv[i] = i % 3 == 1 ? -0.5 : fv[i];
+    for (i in 0..20) {
+        floor_piece[0].vertex_count = i % 2 == 0 ? 3 : 4;
+        solid.frame(&scene, &f)?;
+    }
+    for (i in 600..780) pw.update(&scene, (double)i / 60.0);
+    check("the piece rebuilt keeps its body, and the ball follows", pw.bodies.size == 2 && near(scene.node(falling).position.y, -0.4, 0.02));
     f.mesh_count = 0;
     solid.frame(&scene, &f)?;
-    check("a piece gone takes its body", !solid._nodes.data[0].has_body);
+    check("a piece gone takes its body", !pw.body(solid._nodes.data[0].body).enabled);
+    for (i in 780..840) pw.update(&scene, (double)i / 60.0);
+    check("and the ball falls", scene.node(falling).position.y < -1.0);
     pw.free();
 
     // physics against the depth: the camera 1.5 m up looking down at a floor

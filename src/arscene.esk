@@ -56,6 +56,12 @@ struct ArStage {
     bool _has_labels;
     int _labels_w;
     int _labels_h;
+    // the scene's texture ids of the pictures: kept over the frames that lack one, whose field
+    // of the scene is 0
+    int _picture_id;
+    int _depth_id;
+    int _labels_id;
+    int _confidence_id;
 }
 
 // A stage for scene's camera node `camera` (made with Scene_add_camera), with near 0.02 m,
@@ -97,7 +103,8 @@ Result<int, string> ArStage_frame(*ArStage self, *Scene scene, *ArFrame frame, u
         GpuYuvDraw d = GpuYuvDraw{width: w, height: h, fit: GPU_YUV_COVER, upright: true};
         self._yuv.draw(&pass, &d);
         pass.end()?;
-        scene.camera_background = scene.borrow_texture(scene.camera_background, &self._picture);
+        self._picture_id = scene.borrow_texture(self._picture_id, &self._picture);
+        scene.camera_background = self._picture_id;
     }
     // the camera: the device's pose under the camera node's parent, the session's projection
     Mat4 world = ar_to_mat4(frame.view()).inverse();
@@ -147,10 +154,12 @@ Result<int, string> _ar_stage_semantics(*ArStage self, *Scene scene, *ArFrame fr
         self._labels_h = sem.height;
     }
     self._labels.write_level(0, 0, sem.labels)?;
-    scene.semantic_texture = scene.borrow_texture(scene.semantic_texture, &self._labels);
+    self._labels_id = scene.borrow_texture(self._labels_id, &self._labels);
+    scene.semantic_texture = self._labels_id;
     if (sem.confidence != null) {
         self._confidence.write_level(0, 0, sem.confidence)?;
-        scene.semantic_confidence_texture = scene.borrow_texture(scene.semantic_confidence_texture, &self._confidence);
+        self._confidence_id = scene.borrow_texture(self._confidence_id, &self._confidence);
+        scene.semantic_confidence_texture = self._confidence_id;
     } else {
         scene.semantic_confidence_texture = 0;
     }
@@ -179,7 +188,8 @@ Result<int, string> _ar_stage_depth(*ArStage self, *Scene scene, *ArFrame frame,
         for (x in 0..d.width) self._meters[y * d.width + x] = d.meters(x, y);
     }
     self._depth.write_level(0, 0, self._meters)?;
-    scene.occlusion_depth = scene.borrow_texture(scene.occlusion_depth, &self._depth);
+    self._depth_id = scene.borrow_texture(self._depth_id, &self._depth);
+    scene.occlusion_depth = self._depth_id;
     scene.occlusion_transform = _ar_stage_view_to_picture(frame, w, h);
     return Ok<int, string>(0);
 }

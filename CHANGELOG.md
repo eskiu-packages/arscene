@@ -4,6 +4,18 @@ All notable changes to this package are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- `ArWorldMesh` gives a rebuilt piece's body its new shape instead of making another body. Needs `ScenePhysicsWorld_set_shape`, from the scene release after 0.3.1.
+
+### Fixed
+
+- `ArStage` keeps its textures over the frames that lack depth, semantics or confidence; each such gap left one more texture id in the scene.
+- `ArWorldMesh` and `ArPlacer` free the meshes of the pieces and planes that go away, and use their nodes for the next ones; `ArWorldMesh_count` counts the pieces there are.
+- `ArPlacer` makes a plane's mesh again only when its outline changes, not each frame.
+
 ## [0.1.6] - 2026-12-24
 
 ### Changed

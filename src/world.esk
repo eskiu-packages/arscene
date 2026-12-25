@@ -22,6 +22,8 @@ struct _ArMeshNode {
     int seen_count;
     int seen_faces;
     bool here;
+    // no piece now: its node, mesh and body wait for the next new one
+    bool free;
     bool has_body;
     int body;
 }
@@ -78,7 +80,7 @@ SceneGeometry _arw_geometry(*ArMesh m) {
 }
 
 // Brings the scene's pieces up to frame's meshes: new pieces added, updated ones rebuilt,
-// gone ones hidden.
+// gone ones hidden and their meshes freed.
 Result<int, string> ArWorldMesh_frame(*ArWorldMesh self, *Scene scene, *ArFrame frame) {
     scene.material(self._visible).diffuse = self.color;
     for (i in 0..self._nodes.size) self._nodes.data[i].here = false;
@@ -86,12 +88,18 @@ Result<int, string> ArWorldMesh_frame(*ArWorldMesh self, *Scene scene, *ArFrame 
         *ArMesh m = &frame.meshes[i];
         int at = -1;
         for (k in 0..self._nodes.size) {
-            if (self._nodes.data[k].id == m.id) at = k;
+            if (!self._nodes.data[k].free && self._nodes.data[k].id == m.id) at = k;
         }
         bool changed = at < 0 || self._nodes.data[at].seen_vertices != m.vertices || self._nodes.data[at].seen_count != m.vertex_count ||
             self._nodes.data[at].seen_faces != m.face_count;
         if (changed) {
             SceneGeometry g = _arw_geometry(m);
+            for (k in 0..self._nodes.size) {
+                if (at >= 0 || !self._nodes.data[k].free) continue;
+                at = k;
+                self._nodes.data[k].free = false;
+                self._nodes.data[k].id = m.id;
+            }
             if (at < 0) {
                 _ArMeshNode n;
                 n.id = m.id;
@@ -117,11 +125,16 @@ Result<int, string> ArWorldMesh_frame(*ArWorldMesh self, *Scene scene, *ArFrame 
                 // the body takes the piece's pose when it is made: place the node first
                 *SceneNode pn = scene.node(self._nodes.data[at].node);
                 scene_decompose(ar_to_mat4(m.pose), &pn.position, &pn.rotation, &pn.scale);
-                if (self._nodes.data[at].has_body) self.physics.remove(self._nodes.data[at].body);
-                int body = self.physics.add(scene, self._nodes.data[at].node, SCENE_BODY_KINEMATIC, 0.0, scene_physics_geometry(&g));
-                self.physics.body(body).tag = self.tag != null ? self.tag : "world";
-                self._nodes.data[at].body = body;
-                self._nodes.data[at].has_body = true;
+                if (self._nodes.data[at].has_body) {
+                    self.physics.set_shape(scene, self._nodes.data[at].body, scene_physics_geometry(&g));
+                } else {
+                    self._nodes.data[at].body = self.physics.add(scene, self._nodes.data[at].node, SCENE_BODY_KINEMATIC, 0.0,
+                        scene_physics_geometry(&g));
+                    self._nodes.data[at].has_body = true;
+                }
+                *ScenePhysicsBody body = self.physics.body(self._nodes.data[at].body);
+                body.enabled = true;
+                body.tag = self.tag != null ? self.tag : "world";
             }
             g.free();
             self._nodes.data[at].seen_vertices = m.vertices;
@@ -138,10 +151,12 @@ Result<int, string> ArWorldMesh_frame(*ArWorldMesh self, *Scene scene, *ArFrame 
         n.material = self.show ? self._visible : self._occluder;
         // occluders first, so what they hide fails the depth test
         n.rendering_order = self.show ? 0 : -100;
-        // a piece gone takes its body with it
-        if (!self._nodes.data[i].here && self._nodes.data[i].has_body && self.physics != null) {
-            self.physics.remove(self._nodes.data[i].body);
-            self._nodes.data[i].has_body = false;
+        // a piece gone leaves its mesh, and takes its body out of the simulation
+        if (!self._nodes.data[i].here && !self._nodes.data[i].free) {
+            self._nodes.data[i].free = true;
+            self._nodes.data[i].seen_vertices = null;
+            scene.free_mesh(self._nodes.data[i].mesh);
+            if (self._nodes.data[i].has_body && self.physics != null) self.physics.body(self._nodes.data[i].body).enabled = false;
         }
     }
     return Ok<int, string>(0);
@@ -149,7 +164,11 @@ Result<int, string> ArWorldMesh_frame(*ArWorldMesh self, *Scene scene, *ArFrame 
 
 // The number of pieces in the scene.
 int ArWorldMesh_count(*ArWorldMesh self) {
-    return self._nodes.size;
+    int n = 0;
+    for (i in 0..self._nodes.size) {
+        if (!self._nodes.data[i].free) n++;
+    }
+    return n;
 }
 
 // Frees the list (the nodes stay in the scene).

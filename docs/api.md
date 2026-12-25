@@ -437,7 +437,7 @@ Result<int, string> ArWorldMesh_frame(*ArWorldMesh self, *Scene scene, *ArFrame 
 ```
 
 Brings the scene's pieces up to frame's meshes: new pieces added, updated ones rebuilt,
-gone ones hidden.
+gone ones hidden and their meshes freed.
 
 ### ArWorldMesh_count
 

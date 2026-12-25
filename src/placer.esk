@@ -19,6 +19,10 @@ struct _ArPlaneView {
     int node;
     int mesh;
     bool seen;
+    // the outline the mesh was made from, and whether the plane is gone (its node and mesh wait
+    // for the next new one)
+    uint64 outline;
+    bool free;
 }
 
 // A placer for node `content`. scale is the content's size once placed; show_planes,
@@ -125,6 +129,14 @@ int _arp_kind_of(*ArFrame frame, int64 plane) {
     return ArPlaneNone;
 }
 
+// A hash of a plane's outline: its mesh is made again only when it changed.
+uint64 _arp_outline(*ArPlane p) {
+    uint64 h = 1469598103934665603;
+    *uint8 bytes = (*uint8)p.polygon;
+    for (i in 0..(int64)p.polygon_count * sizeof(ArVec2)) h = (h ^ bytes[i]) * 1099511628211;
+    return h;
+}
+
 // Draws the surfaces of frame and the ring at the middle of the view (width x height).
 Result<int, string> ArPlacer_frame(*ArPlacer self, *Scene scene, *ArFrame frame, float width, float height) {
     Mat4 cam = ar_to_mat4(frame.view()).inverse();
@@ -137,7 +149,19 @@ Result<int, string> ArPlacer_frame(*ArPlacer self, *Scene scene, *ArFrame frame,
         if (p.subsumed_by != 0 || p.polygon_count < 3 || !_arp_kind_ok(self, p.classification)) continue;
         int at = -1;
         for (k in 0..self._planes.size) {
-            if (self._planes.data[k].id == p.id) at = k;
+            if (!self._planes.data[k].free && self._planes.data[k].id == p.id) at = k;
+        }
+        uint64 shape = _arp_outline(p);
+        if (at >= 0 && self._planes.data[at].outline == shape) {
+            self._planes.data[at].seen = true;
+            _arp_set(scene, self._planes.data[at].node, _arp_lying(p.pose));
+            continue;
+        }
+        for (k in 0..self._planes.size) {
+            if (at >= 0 || !self._planes.data[k].free) continue;
+            at = k;
+            self._planes.data[k].free = false;
+            self._planes.data[k].id = p.id;
         }
         List<Vec2> outline;
         for (k in 0..p.polygon_count) List_push(&outline, Vec2{p.polygon[k].x, -p.polygon[k].y});
@@ -164,10 +188,23 @@ Result<int, string> ArPlacer_frame(*ArPlacer self, *Scene scene, *ArFrame frame,
             }
         }
         g.free();
+        self._planes.data[at].outline = shape;
         self._planes.data[at].seen = true;
         _arp_set(scene, self._planes.data[at].node, _arp_lying(p.pose));
     }
-    for (i in 0..self._planes.size) scene.node(self._planes.data[i].node).visible = self._planes.data[i].seen;
+    for (i in 0..self._planes.size) {
+        *_ArPlaneView v = &self._planes.data[i];
+        scene.node(v.node).visible = v.seen;
+        if (v.seen || v.free) continue;
+        bool there = false;
+        for (k in 0..frame.plane_count) {
+            if (frame.planes[k].id == v.id && frame.planes[k].subsumed_by == 0) there = true;
+        }
+        if (there) continue;
+        v.free = true;
+        v.outline = 0;
+        scene.free_mesh(v.mesh);
+    }
     ArHit[1] hit;
     self.center_hit = frame.hit_test(width * 0.5, height * 0.5, width, height, AR_HIT_PLANES, &hit[0], 1) > 0;
     self.center_kind = self.center_hit ? _arp_kind_of(frame, hit[0].plane) : ArPlaneNone;
