@@ -5,5 +5,5 @@ version = "0.1.6"
 [deps]
 ar = { git = "https://github.com/eskiu-packages/ar", rev = "v0.2.5" }
 scene = { git = "https://github.com/eskiu-packages/scene", rev = "v0.3.1" }
-gpu = { git = "https://github.com/eskiu-packages/gpu", rev = "v0.8.0" }
-ui = { git = "https://github.com/eskiu-packages/ui", rev = "v0.8.0" }
+gpu = { git = "https://github.com/eskiu-packages/gpu", rev = "v0.8.1" }
+ui = { git = "https://github.com/eskiu-packages/ui", rev = "v0.8.1" }
