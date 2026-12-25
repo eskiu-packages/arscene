@@ -8,7 +8,7 @@ All notable changes to this package are documented here. The format follows
 
 ### Changed
 
-- Depends on scene 0.3.1 and ar 0.2.5.
+- Depends on scene 0.3.1, ar 0.2.5, gpu 0.8.1 and ui 0.8.1.
 
 ## [0.1.5]
 
