@@ -6,8 +6,11 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.7] - 2026-12-25
+
 ### Changed
 
+- Depends on ar 0.2.6, scene 0.4.0, gpu 0.8.2, ui 0.9.0.
 - `ArWorldMesh` gives a rebuilt piece's body its new shape instead of making another body. Needs `ScenePhysicsWorld_set_shape`, from the scene release after 0.3.1.
 
 ### Fixed
@@ -16,7 +19,7 @@ All notable changes to this package are documented here. The format follows
 - `ArWorldMesh` and `ArPlacer` free the meshes of the pieces and planes that go away, and use their nodes for the next ones; `ArWorldMesh_count` counts the pieces there are.
 - `ArPlacer` makes a plane's mesh again only when its outline changes, not each frame.
 
-## [0.1.6] - 2026-12-24
+## [0.1.6]
 
 ### Changed
 
