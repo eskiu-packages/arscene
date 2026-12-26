@@ -50,6 +50,9 @@ int ar_native_plane(int index, *double info, *float polygon, int max_points) { r
 int ar_native_anchor_count() { return 0; }
 void ar_native_anchor(int index, *double info) {}
 int ar_native_points(*float out, int max_points) { return 0; }
+int ar_native_point_ids(*double out, int max_points) { return 0; }
+int ar_native_depth_confidence(*uint8 out, int capacity, *int size) { return 0; }
+int ar_native_reset(int tracking, int anchors) { return 0; }
 int ar_native_light(*double info) { return 0; }
 int ar_native_depth(*int64 info) { return 0; }
 void ar_native_depth_model(string path) {}
