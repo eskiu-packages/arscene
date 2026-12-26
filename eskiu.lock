@@ -1,7 +1,7 @@
 # eskiu.lock: written by eskiuc (eskiuc fetch updates it); do not edit.
-ar	git	https://github.com/eskiu-packages/ar	v0.2.6	d064c2faa31d90818e7cf9dd96aa2aafb24dd471
+ar	git	https://github.com/eskiu-packages/ar	v0.2.7	b656f40ee3f0cb926a0d663adc6400477c2b528a
 arscene	root	.
 font	git	https://github.com/eskiu-packages/font	v0.1.2	1229072eead120dfa3195d5a3e0de51d75d86529
 gpu	git	https://github.com/eskiu-packages/gpu	v0.8.2	75216a929d3f2ae819932fd629a5163e33fc236b
-scene	git	https://github.com/eskiu-packages/scene	v0.4.0	8daad539046a126a8ebbf72748dd07f04b700395
+scene	git	https://github.com/eskiu-packages/scene	v0.5.0	a528c707f4343ae63bf6a0662d2150a51acf9783
 ui	git	https://github.com/eskiu-packages/ui	v0.9.0	7650ada8718e3b7cdce2ff4c2ba3d78efd7f8d3f

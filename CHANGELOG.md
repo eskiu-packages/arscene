@@ -6,6 +6,10 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Depends on ar 0.2.7 and scene 0.5.0.
+
 ## [0.1.7] - 2026-12-25
 
 ### Changed
