@@ -6,6 +6,12 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- `ArPlacer` puts content on a wall or a ceiling along the surface's normal; it stood upright.
+- `ArMarkers_on_change` can be called from its own handler.
+- `ArStage` no longer releases a texture twice when the GPU cannot make the next one.
+
 ## [0.1.8] - 2026-12-26
 
 ### Changed

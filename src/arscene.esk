@@ -93,6 +93,7 @@ Result<int, string> ArStage_frame(*ArStage self, *Scene scene, *ArFrame frame, u
         }
         if (!self._has_picture || self._w != width || self._h != height) {
             if (self._has_picture) self._picture.release();
+            self._has_picture = false;
             self._picture = scene.gpu.target_with(width, height, WGPUTextureFormat_RGBA8Unorm)?;
             self._has_picture = true;
             self._w = width;
@@ -145,10 +146,17 @@ Result<int, string> _ar_stage_semantics(*ArStage self, *Scene scene, *ArFrame fr
             self._labels.release();
             self._confidence.release();
         }
+        self._has_labels = false;
         GpuTextureDesc ld = GpuTextureDesc{width: (uint32)sem.width, height: (uint32)sem.height, format: WGPUTextureFormat_R8Unorm,
             usage: WGPUTextureUsage_TextureBinding | WGPUTextureUsage_CopyDst};
-        self._labels = scene.gpu.texture_with(&ld)?;
-        self._confidence = scene.gpu.texture_with(&ld)?;
+        GpuTexture labels = scene.gpu.texture_with(&ld)?;
+        Result<GpuTexture, string> confidence = scene.gpu.texture_with(&ld);
+        if (!confidence.ok) {
+            labels.release();
+            return Err<int, string>(confidence.error);
+        }
+        self._labels = labels;
+        self._confidence = confidence.value;
         self._has_labels = true;
         self._labels_w = sem.width;
         self._labels_h = sem.height;
@@ -176,6 +184,8 @@ Result<int, string> _ar_stage_depth(*ArStage self, *Scene scene, *ArFrame frame,
     if (!self._has_depth || self._depth_w != d.width || self._depth_h != d.height) {
         if (self._has_depth) self._depth.release();
         if (self._meters != null) free(self._meters);
+        self._has_depth = false;
+        self._meters = null;
         GpuTextureDesc dd = GpuTextureDesc{width: (uint32)d.width, height: (uint32)d.height, format: WGPUTextureFormat_R32Float,
             usage: WGPUTextureUsage_TextureBinding | WGPUTextureUsage_CopyDst};
         self._depth = scene.gpu.texture_with(&dd)?;

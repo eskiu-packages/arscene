@@ -450,7 +450,21 @@ Result<int, string> run() {
     return Ok<int, string>(0);
 }
 
+// Content on a wall: its y out of the wall and its z toward the viewer; upright on a floor whose
+// normal wavers.
+void surfaces() {
+    Quat wall = _arp_facing(Vec3{0.0, 0.0, 1.0}, Vec3{1.0, 0.0, 2.0});
+    Vec3 y = wall.rotate(Vec3{0.0, 1.0, 0.0});
+    Vec3 z = wall.rotate(Vec3{0.0, 0.0, 1.0});
+    check("on a wall y is its normal", near(y.z, 1.0, 1e-4) && near(z.x, 1.0, 1e-4));
+    Quat floor = _arp_facing(Vec3{0.05, 0.998, 0.0}, Vec3{0.0, 1.5, 2.0});
+    y = floor.rotate(Vec3{0.0, 1.0, 0.0});
+    z = floor.rotate(Vec3{0.0, 0.0, 1.0});
+    check("on a floor it stands upright", near(y.y, 1.0, 1e-4) && near(z.z, 1.0, 1e-4));
+}
+
 int main() {
+    surfaces();
     Result<int, string> r = run();
     if (!r.ok) {
         printf("FAIL %s\n", r.error);

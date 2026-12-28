@@ -23,6 +23,9 @@ struct ArMarkers {
     bool keep_last_known;
     bool _has_handler;
     fn(int, bool)->void _handler;
+    // the handler runs now, and those it replaced
+    bool _running;
+    List<fn(int, bool)->void> _old;
 }
 
 // An empty set of markers, keeping last known poses.
@@ -51,7 +54,11 @@ void ArMarkers_add_object(*ArMarkers self, *Scene scene, int object, int node) {
 // Calls handler(image, found) when an image is found (true) or lost (false), as
 // ViroARImageMarker's onAnchorFound and onAnchorRemoved.
 void ArMarkers_on_change(*ArMarkers self, escaping fn(int, bool)->void handler) {
-    if (self._has_handler) free_closure(self._handler);
+    if (self._has_handler) {
+        // the one running now waits until it returns
+        if (self._running) List_push(&self._old, self._handler);
+        else free_closure(self._handler);
+    }
     self._handler = handler;
     self._has_handler = true;
 }
@@ -83,7 +90,12 @@ void ArMarkers_frame(*ArMarkers self, *Scene scene, *ArFrame frame) {
             m.found = seen;
             if (self._has_handler) {
                 fn(int, bool)->void h = self._handler;
-                h(m.image, seen);
+                int image = m.image;
+                self._running = true;
+                h(image, seen);
+                self._running = false;
+                for (o in 0..self._old.size) free_closure(self._old.data[o]);
+                List_clear(&self._old);
             }
         }
     }
@@ -92,6 +104,7 @@ void ArMarkers_frame(*ArMarkers self, *Scene scene, *ArFrame frame) {
 // Frees the markers and their handler.
 void ArMarkers_free(*ArMarkers self) {
     self.list.free();
+    self._old.free();
     if (self._has_handler) free_closure(self._handler);
     self._has_handler = false;
 }

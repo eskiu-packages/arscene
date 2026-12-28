@@ -216,14 +216,36 @@ Result<int, string> ArPlacer_frame(*ArPlacer self, *Scene scene, *ArFrame frame,
     return Ok<int, string>(0);
 }
 
-// Puts the content at pose (y along the surface's normal), turned about it to face the
-// viewer, at its scale, and shows it.
+// The rotation of content on a surface with normal n, facing the viewer in direction d: its y
+// along the normal, upright on a floor or a table (their measured normal wavers).
+Quat _arp_facing(Vec3 n, Vec3 d) {
+    Vec3 up = Vec3{0.0, 1.0, 0.0};
+    if (n.length() > 0.5 && n.normalize().y < 0.9) up = n.normalize();
+    Vec3 z = d - up * d.dot(up);
+    if (z.length() < 1e-4) z = up.y > -0.9 && up.y < 0.9 ? Vec3{0.0, 1.0, 0.0} - up * up.y : Vec3{0.0, 0.0, 1.0};
+    z = z.normalize();
+    Vec3 x = up.cross(z);
+    Mat4 m = mat4_identity();
+    m.m[0] = x.x;
+    m.m[1] = x.y;
+    m.m[2] = x.z;
+    m.m[4] = up.x;
+    m.m[5] = up.y;
+    m.m[6] = up.z;
+    m.m[8] = z.x;
+    m.m[9] = z.y;
+    m.m[10] = z.z;
+    return scene_matrix_rotation(m);
+}
+
+// Puts the content at pose (y along the surface's normal: out of a wall, down from a
+// ceiling), turned about it to face the viewer, at its scale, and shows it.
 void ArPlacer_place(*ArPlacer self, *Scene scene, ArMat4 pose, int64 plane) {
     Mat4 m = ar_to_mat4(pose);
     Vec3 at = Vec3{m.m[12], m.m[13], m.m[14]};
     Vec3 d = self._eye - at;
-    float yaw = (float)atan2((double)d.x, (double)d.z);
-    Mat4 world = mat4_trs(at, quat_axis_angle(Vec3{0.0, 1.0, 0.0}, yaw), Vec3{self.scale, self.scale, self.scale});
+    Quat turn = _arp_facing(Vec3{m.m[4], m.m[5], m.m[6]}, d);
+    Mat4 world = mat4_trs(at, turn, Vec3{self.scale, self.scale, self.scale});
     _arp_set(scene, self.content, world);
     scene.node(self.content).visible = true;
     self.placed = true;

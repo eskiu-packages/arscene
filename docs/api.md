@@ -247,6 +247,7 @@ struct ArMarkers {
     List<_ArMarker> list;
     bool keep_last_known;
     fn(int, bool)->void _handler;
+    List<fn(int, bool)->void> _old;
 }
 ```
 
@@ -365,8 +366,8 @@ Draws the surfaces of frame and the ring at the middle of the view (width x heig
 void ArPlacer_place(*ArPlacer self, *Scene scene, ArMat4 pose, int64 plane)
 ```
 
-Puts the content at pose (y along the surface's normal), turned about it to face the
-viewer, at its scale, and shows it.
+Puts the content at pose (y along the surface's normal: out of a wall, down from a
+ceiling), turned about it to face the viewer, at its scale, and shows it.
 
 ### ArPlacer_tap
 
