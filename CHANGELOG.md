@@ -6,6 +6,10 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- `ArDepthCollider` keeps one body and gives it the new shape, so its id stays the same.
+
 ### Fixed
 
 - Occlusion and depth collisions line up when ARCore's depth covers another part of the view than

@@ -106,11 +106,15 @@ int ArDepthCollider_frame(*ArDepthCollider self, *Scene scene, *ScenePhysicsWorl
     }
     self._frames++;
     int n = ar_depth_triangles(frame, self.step, self.max_jump, &self._corners);
-    if (self._has_body) {
-        world.remove(self._body);
+    if (n < 3) {
+        if (self._has_body) world.remove(self._body);
         self._has_body = false;
+        return -1;
     }
-    if (n < 3) return -1;
+    if (self._has_body) {
+        world.set_shape(scene, self._body, scene_physics_triangles(self._corners.data, n));
+        return self._body;
+    }
     self._body = world.add(scene, self._node, SCENE_BODY_STATIC, 0.0, scene_physics_triangles(self._corners.data, n));
     world.body(self._body).tag = self.tag != null ? self.tag : "depth";
     self._has_body = true;
