@@ -180,6 +180,15 @@ Result<int, string> run() {
     check("the camera at the device's pose", near(w.m[12], want.m[12], 1e-4) && near(w.m[13], want.m[13], 1e-4) && near(w.m[14], want.m[14], 1e-4));
     check("the session's projection", scene.camera(cam).projection == SCENE_CUSTOM);
     check("the depth image for occlusion", scene.occlusion_depth > 0);
+    // the same depth seen through its own camera, twice as wide a view as the picture's
+    Mat4 lined = scene.occlusion_transform;
+    f.depth.intrinsics = ArIntrinsics{1.0, 0.25, 1.0, 0.5, 2, 1};
+    stage.frame(&scene, &f, 16, 16)?;
+    Mat4 own = scene.occlusion_transform;
+    Vec3 a = lined.point(Vec3{0.75, 0.75, 0.0});
+    Vec3 b = own.point(Vec3{0.75, 0.75, 0.0});
+    check("a depth with its own intrinsics", near(b.x - 0.5, (a.x - 0.5) * 0.5, 1e-4));
+    f.depth.intrinsics = ArIntrinsics{};
     uint8[8] labels = {1, 1, 1, 1, 2, 2, 2, 2};
     f.semantics = ArSemantics{width: 4, height: 2, labels: &labels[0]};
     stage.frame(&scene, &f, 16, 16)?;

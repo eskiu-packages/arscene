@@ -201,6 +201,19 @@ Result<int, string> _ar_stage_depth(*ArStage self, *Scene scene, *ArFrame frame,
     self._depth_id = scene.borrow_texture(self._depth_id, &self._depth);
     scene.occlusion_depth = self._depth_id;
     scene.occlusion_transform = _ar_stage_view_to_picture(frame, w, h);
+    // depth with intrinsics of its own (ARCore's) covers another part of the view
+    *ArIntrinsics k = &frame.intrinsics;
+    if (d.intrinsics.fx > 0.0 && k.fx > 0.0 && k.fy > 0.0) {
+        float sx = d.intrinsics.fx / k.fx * (float)k.width / (float)d.width;
+        float sy = d.intrinsics.fy / k.fy * (float)k.height / (float)d.height;
+        *Mat4 m = &scene.occlusion_transform;
+        m.m[0] = m.m[0] * sx;
+        m.m[4] = m.m[4] * sx;
+        m.m[12] = m.m[12] * sx + (d.intrinsics.cx - k.cx * d.intrinsics.fx / k.fx) / (float)d.width;
+        m.m[1] = m.m[1] * sy;
+        m.m[5] = m.m[5] * sy;
+        m.m[13] = m.m[13] * sy + (d.intrinsics.cy - k.cy * d.intrinsics.fy / k.fy) / (float)d.height;
+    }
     return Ok<int, string>(0);
 }
 

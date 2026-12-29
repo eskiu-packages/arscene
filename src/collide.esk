@@ -18,7 +18,7 @@ import <arscene>;
 int ar_depth_triangles(*ArFrame frame, int step, float max_jump, *List<Vec3> out) {
     List_clear(out);
     *ArDepth d = &frame.depth;
-    *ArIntrinsics k = &frame.intrinsics;
+    ArIntrinsics k = frame.depth_intrinsics();
     if (d.data == null || d.width < 2 || d.height < 2 || !(k.fx > 0.0)) return 0;
     if (step < 1) step = 1;
     int gw = (d.width - 1) / step + 1;
@@ -34,9 +34,9 @@ int ar_depth_triangles(*ArFrame frame, int step, float max_jump, *List<Vec3> out
             float m = d.meters(x, y);
             depth[gy * gw + gx] = m;
             if (!(m > 0.0)) continue;
-            // the depth pixel's center in picture pixels, then back through the intrinsics
-            double u = ((double)x + 0.5) * (double)k.width / (double)d.width;
-            double v = ((double)y + 0.5) * (double)k.height / (double)d.height;
+            // the depth pixel's center, back through the intrinsics
+            double u = (double)x + 0.5;
+            double v = (double)y + 0.5;
             ArVec3 c = ArVec3{(float)((u - (double)k.cx) / (double)k.fx * (double)m), (float)(-(v - (double)k.cy) / (double)k.fy * (double)m), -m};
             ArVec3 w = ar_mat4_point(frame.camera, c);
             grid[gy * gw + gx] = Vec3{w.x, w.y, w.z};

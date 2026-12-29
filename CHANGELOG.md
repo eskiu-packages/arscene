@@ -8,6 +8,8 @@ All notable changes to this package are documented here. The format follows
 
 ### Fixed
 
+- Occlusion and depth collisions line up when ARCore's depth covers another part of the view than
+  the picture.
 - `ArPlacer` puts content on a wall or a ceiling along the surface's normal; it stood upright.
 - `ArMarkers_on_change` can be called from its own handler.
 - `ArStage` no longer releases a texture twice when the GPU cannot make the next one.
