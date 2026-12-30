@@ -19,6 +19,8 @@ frame needs on the GPU. `ArStage_frame(&scene, frame, width, height)`, called in
   the room, `ArOptions.people` for people, both together on LiDAR iPhones),
   uploads it in meters and makes it the scene's `occlusion_depth`, with the transform from the
   view to the picture, so virtual content behind a real surface is hidden;
+- enlarges the picture and the scene together about the view's center when `stage.zoom` is over 1:
+  rays, projections and occlusion follow it;
 - keeps the frame's light estimate in `stage.light`, to scale the scene's lights by.
 
 ## Semantics

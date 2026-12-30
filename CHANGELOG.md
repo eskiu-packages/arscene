@@ -6,6 +6,11 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `ArStage.zoom` enlarges the camera picture and the scene together about the view's center.
+  Needs the unreleased gpu.
+
 ### Changed
 
 - `ArDepthCollider` keeps one body and gives it the new shape, so its id stays the same.

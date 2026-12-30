@@ -10,6 +10,7 @@ import <gpu>;
 import <gpu/math>;
 import <ar>;
 import <scene>;
+import <scene/input>;
 import <arscene>;
 import <arscene/placer>;
 import <arscene/markers>;
@@ -182,6 +183,17 @@ Result<int, string> run() {
     check("the depth image for occlusion", scene.occlusion_depth > 0);
     // the same depth seen through its own camera, twice as wide a view as the picture's
     Mat4 lined = scene.occlusion_transform;
+    // twice as large: a point of the view shows what was half as far from its center
+    SceneRay far = scene.screen_ray(12.0, 6.0, 16, 16);
+    stage.zoom = 2.0;
+    stage.frame(&scene, &f, 16, 16)?;
+    scene.update();
+    SceneRay close = scene.screen_ray(16.0, 4.0, 16, 16);
+    check("the zoom's rays", near(far.dir.x, close.dir.x, 1e-3) && near(far.dir.y, close.dir.y, 1e-3) && near(far.dir.z, close.dir.z, 1e-3));
+    Vec3 zoomed = scene.occlusion_transform.point(Vec3{1.0, 0.25, 0.0});
+    Vec3 plain = lined.point(Vec3{0.75, 0.375, 0.0});
+    check("the zoom's depth", near(zoomed.x, plain.x, 1e-4) && near(zoomed.y, plain.y, 1e-4));
+    stage.zoom = 1.0;
     f.depth.intrinsics = ArIntrinsics{1.0, 0.25, 1.0, 0.5, 2, 1};
     stage.frame(&scene, &f, 16, 16)?;
     Mat4 own = scene.occlusion_transform;

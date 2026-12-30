@@ -33,12 +33,14 @@ Mat4 ar_to_mat4(ArMat4 m) {
 // What ArStage_frame does with each frame: the camera picture as the background, the
 // device's pose and projection for the scene's camera (near and far in meters), the real
 // world's depth for occlusion (when the session gives depth), the scene semantics for
-// semantic masks (when the session gives them), and the light estimate.
+// semantic masks (when the session gives them), and the light estimate. zoom (1 or more)
+// enlarges the picture and the scene together about the view's center.
 struct ArStage {
     int camera;
     float near;
     float far;
     bool occlusion;
+    float zoom = 1.0;
     ArLight light;
     GpuYuv _yuv;
     bool _has_yuv;
@@ -101,7 +103,7 @@ Result<int, string> ArStage_frame(*ArStage self, *Scene scene, *ArFrame frame, u
         }
         self._yuv.upload((*GpuYuvImage)&frame.image)?;
         GpuPass pass = scene.gpu.pass(self._picture.view, GpuColor{0.0, 0.0, 0.0, 1.0}, null);
-        GpuYuvDraw d = GpuYuvDraw{width: w, height: h, fit: GPU_YUV_COVER, upright: true};
+        GpuYuvDraw d = GpuYuvDraw{width: w, height: h, fit: GPU_YUV_COVER, upright: true, zoom: self.zoom};
         self._yuv.draw(&pass, &d);
         pass.end()?;
         self._picture_id = scene.borrow_texture(self._picture_id, &self._picture);
@@ -113,7 +115,14 @@ Result<int, string> ArStage_frame(*ArStage self, *Scene scene, *ArFrame frame, u
     Mat4 parent = cam.parent >= 0 ? scene.node(cam.parent).world : mat4_identity();
     scene_decompose(parent.inverse() * world, &cam.position, &cam.rotation, &cam.scale);
     *SceneCamera c = scene.camera(self.camera);
-    *c = scene_projection(ar_to_mat4(frame.projection(w, h, self.near, self.far)), self.near, self.far);
+    Mat4 projection = ar_to_mat4(frame.projection(w, h, self.near, self.far));
+    if (self.zoom > 1.0) {
+        for (k in 0..4) {
+            projection.m[k * 4] = projection.m[k * 4] * self.zoom;
+            projection.m[k * 4 + 1] = projection.m[k * 4 + 1] * self.zoom;
+        }
+    }
+    *c = scene_projection(projection, self.near, self.far);
     self.light = frame.light;
     if (self.occlusion) _ar_stage_depth(self, scene, frame, w, h)?;
     else scene.occlusion_depth = 0;
@@ -121,9 +130,18 @@ Result<int, string> ArStage_frame(*ArStage self, *Scene scene, *ArFrame frame, u
     return Ok<int, string>(0);
 }
 
+// A frame's display_transform for a view that shows the picture zoom times as large about its
+// center (ArStage.zoom).
+ArAffine ar_zoomed(ArAffine a, float zoom) {
+    if (zoom <= 1.0) return a;
+    float s = 1.0 / zoom;
+    float edge = 0.5 * (1.0 - s);
+    return ArAffine{a.a * s, a.b * s, a.c * s, a.d * s, a.tx + (a.a + a.c) * edge, a.ty + (a.b + a.d) * edge};
+}
+
 // The view's coordinates to the camera picture's, which depth and semantics line up with.
-Mat4 _ar_stage_view_to_picture(*ArFrame frame, float w, float h) {
-    ArAffine a = frame.display_transform(w, h);
+Mat4 _ar_stage_view_to_picture(*ArFrame frame, float w, float h, float zoom) {
+    ArAffine a = ar_zoomed(frame.display_transform(w, h), zoom);
     Mat4 m = mat4_identity();
     m.m[0] = a.a;
     m.m[1] = a.b;
@@ -171,7 +189,7 @@ Result<int, string> _ar_stage_semantics(*ArStage self, *Scene scene, *ArFrame fr
     } else {
         scene.semantic_confidence_texture = 0;
     }
-    scene.semantic_transform = _ar_stage_view_to_picture(frame, w, h);
+    scene.semantic_transform = _ar_stage_view_to_picture(frame, w, h, self.zoom);
     return Ok<int, string>(0);
 }
 
@@ -200,7 +218,7 @@ Result<int, string> _ar_stage_depth(*ArStage self, *Scene scene, *ArFrame frame,
     self._depth.write_level(0, 0, self._meters)?;
     self._depth_id = scene.borrow_texture(self._depth_id, &self._depth);
     scene.occlusion_depth = self._depth_id;
-    scene.occlusion_transform = _ar_stage_view_to_picture(frame, w, h);
+    scene.occlusion_transform = _ar_stage_view_to_picture(frame, w, h, self.zoom);
     // depth with intrinsics of its own (ARCore's) covers another part of the view
     *ArIntrinsics k = &frame.intrinsics;
     if (d.intrinsics.fx > 0.0 && k.fx > 0.0 && k.fy > 0.0) {
